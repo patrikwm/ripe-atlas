@@ -23,18 +23,34 @@ spec:
           imagePullPolicy: IfNotPresent
           securityContext:
             capabilities:
-              add: ["NET_RAW"]
+              drop: ["ALL"]
+              add:
+                - NET_RAW
+                - KILL
+                - SETUID
+                - SETGID
+                - CHOWN
+                - FOWNER
+                - DAC_OVERRIDE
           volumeMounts:
-            - name: data
-              mountPath: /var/atlas-probe
+            - name: etc
+              mountPath: /etc/ripe-atlas
+            - name: run
+              mountPath: /run/ripe-atlas
+            - name: spool
+              mountPath: /var/spool/ripe-atlas
           resources:
             requests:
               cpu: 50m
               memory: 64Mi
             limits:
               cpu: 200m
-              memory: 256Mi
+              memory: 128Mi
       volumes:
-        - name: data
+        - name: etc
           persistentVolumeClaim:
-            claimName: ripe-atlas-data
+            claimName: ripe-atlas-etc
+        - name: run
+          emptyDir: {}
+        - name: spool
+          emptyDir: {}

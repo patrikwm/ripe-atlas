@@ -15,9 +15,14 @@ serves app-anor.
 - **Workload:** 1× Deployment (`Recreate` strategy; PVC is RWO).
 - **Image:** `jamesits/ripe-atlas:latest` (community-maintained software-probe
   image, multi-arch, ~no config required).
-- **Storage:** 1× PVC (`local-path`, 256Mi) at `/var/atlas-probe`.
-  Persists the probe keypair + state. Losing this = new identity = re-registration.
-- **Capabilities:** `NET_RAW` only (raw sockets for ICMP / traceroute).
+- **Storage:** image v5.10+ split layout —
+  - `/etc/ripe-atlas` → PVC `ripe-atlas-etc` (`local-path`, 64Mi). Holds the keypair.
+    Losing this = new identity = re-registration.
+  - `/run/ripe-atlas` → `emptyDir` (runtime cache, OK to lose).
+  - `/var/spool/ripe-atlas` → `emptyDir` (spool, OK to lose).
+- **Capabilities:** drop `ALL`, add `NET_RAW, KILL, SETUID, SETGID, CHOWN, FOWNER,
+  DAC_OVERRIDE` (required by upstream entrypoint per the published docker-compose
+  template — it uses setuid binaries and self-chowns the mount dirs).
   No `hostNetwork`, no `privileged`.
 - **Resources:** 50m CPU / 64Mi requests, 200m / 256Mi limits.
 - **ArgoCD:** `Application/ripe-atlas` in the `argocd` namespace, syncing
@@ -26,9 +31,9 @@ serves app-anor.
 
 ## SSH key flow (probe identity)
 1. On first start the container generates an Ed25519 keypair at
-   `/var/atlas-probe/etc/probe_key{,.pub}`.
+   `/etc/ripe-atlas/probe_key{,.pub}`.
 2. Operator extracts the public key:
-   `kubectl -n ripe-atlas exec deploy/ripe-atlas -- cat /var/atlas-probe/etc/probe_key.pub`
+   `kubectl -n ripe-atlas exec deploy/ripe-atlas -- cat /etc/ripe-atlas/probe_key.pub`
 3. Operator submits it at https://atlas.ripe.net/apply/swprobe/
 4. RIPE approves; probe activates on next controller poll. No further config.
 
@@ -56,7 +61,7 @@ export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
 kubectl apply -f https://raw.githubusercontent.com/patrikwm/ripe-atlas/main/argocd/application.yaml
 kubectl -n argocd get application ripe-atlas -w        # wait Synced + Healthy
 kubectl -n ripe-atlas get pods -w                       # wait Running
-kubectl -n ripe-atlas exec deploy/ripe-atlas -- cat /var/atlas-probe/etc/probe_key.pub
+kubectl -n ripe-atlas exec deploy/ripe-atlas -- cat /etc/ripe-atlas/probe_key.pub
 ```
 
 ## Failure modes + recovery

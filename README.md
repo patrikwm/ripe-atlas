@@ -20,7 +20,7 @@ kubectl -n argocd get application ripe-atlas -w
 kubectl -n ripe-atlas get pods -w
 
 # grab the public key and register it at https://atlas.ripe.net/apply/swprobe/
-kubectl -n ripe-atlas exec deploy/ripe-atlas -- cat /var/atlas-probe/etc/probe_key.pub
+kubectl -n ripe-atlas exec deploy/ripe-atlas -- cat /etc/ripe-atlas/probe_key.pub
 ```
 
 After RIPE approves the key the probe activates automatically — no rollout needed.
