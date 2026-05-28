@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ripe-atlas
+  namespace: ripe-atlas
+  labels:
+    app: ripe-atlas
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: ripe-atlas
+  template:
+    metadata:
+      labels:
+        app: ripe-atlas
+    spec:
+      containers:
+        - name: probe
+          image: jamesits/ripe-atlas:latest
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            capabilities:
+              add: ["NET_RAW"]
+          volumeMounts:
+            - name: data
+              mountPath: /var/atlas-probe
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: ripe-atlas-data
